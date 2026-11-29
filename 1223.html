@@ -438,6 +438,21 @@
               <option value="OSP折金プロ">OSP折金プロ</option>
               <option value="OSP岡田さん">OSP岡田さん</option>
               <option value="井上 (圏央厚木店)">井上 (圏央厚木店)</option>
+              <option value="予備①">予備①</option>
+              <option value="予備②">予備②</option>
+              <option value="予備③">予備③</option>
+              <option value="予備④">予備④</option>
+              <option value="予備⑤">予備⑤</option>
+              <option value="予備⑥">予備⑥</option>
+              <option value="予備⑦">予備⑦</option>
+              <option value="予備⑧">予備⑧</option>
+              <option value="予備⑨">予備⑨</option>
+              <option value="予備⑩">予備⑩</option>
+              <option value="予備⑪">予備⑪</option>
+              <option value="予備⑫">予備⑫</option>
+              <option value="予備⑬">予備⑬</option>
+              <option value="予備⑭">予備⑭</option>
+              <option value="予備⑮">予備⑮</option>
             </select>
           </div>
 
@@ -659,221 +674,4 @@
           const input = card ? card.querySelector('[data-role="admin-pass"]') : null;
           const entered = input ? input.value.trim() : '';
 
-          if (entered === ADMIN_PASSCODE) {
-            isAdminUnlocked = true;
-            sessionStorage.setItem('jsy_1223_admin_unlocked', '1');
-            feedLockError = '';
-            rankLockError = '';
-            renderFeed(latestPosts);
-            renderRanking(latestPosts);
-          } else {
-            feedLockError = 'パスワードが違います。';
-            rankLockError = 'パスワードが違います。';
-            renderFeed(latestPosts);
-            renderRanking(latestPosts);
-          }
-        });
-      });
-    }
-
-    function renderFeed(posts) {
-      const feedList = document.getElementById('feedList');
-
-      if (!canViewSecretContent()) {
-        renderLockBox('feedList', feedLockError);
-        bindLockEvents();
-        return;
-      }
-
-      if (!posts || posts.length === 0) {
-        feedList.innerHTML = '<div class="empty-msg">まだ釣果の投稿がありません。</div>';
-        return;
-      }
-
-      const newestFirst = [...posts].reverse();
-      feedList.innerHTML = newestFirst.map(post => {
-        const sizeVal = floorSize(post.fishLength);
-        const commentHtml = post.comment
-          ? '<div class="feed-comment">' + escapeHtml(post.comment) + '</div>'
-          : '';
-        return (
-          '<div class="feed-card">' +
-            '<img src="' + escapeHtml(post.imageUrl) + '" alt="釣果写真" loading="lazy">' +
-            '<div class="feed-body">' +
-              '<div class="feed-top">' +
-                '<span class="feed-angler">' + escapeHtml(post.anglerName) + '</span>' +
-                '<span class="feed-size">' + sizeVal + ' cm</span>' +
-              '</div>' +
-              commentHtml +
-              '<div class="feed-meta">' + formatTimeAgo(post.timestamp) + '</div>' +
-            '</div>' +
-          '</div>'
-        );
-      }).join('');
-    }
-
-    function renderRanking(posts) {
-      const bigFishArea = document.getElementById('bigFishArea');
-      const rankingList = document.getElementById('rankingList');
-
-      if (!canViewSecretContent()) {
-        renderLockBox('bigFishArea', rankLockError);
-        rankingList.innerHTML = '<div class="empty-msg">🔒 12:00〜15:00 は順位表を非表示中です。</div>';
-        bindLockEvents();
-        return;
-      }
-
-      if (!posts || posts.length === 0) {
-        bigFishArea.innerHTML = '<div class="empty-msg">まだ記録がありません。</div>';
-        rankingList.innerHTML = '<div class="empty-msg">まだ順位データがありません。</div>';
-        return;
-      }
-
-      const maxSize = Math.max(...posts.map(p => floorSize(p.fishLength)));
-      const bigFishList = posts.filter(p => floorSize(p.fishLength) === maxSize);
-      const isTie = bigFishList.length > 1;
-
-      bigFishArea.innerHTML = bigFishList.map((fish) => {
-        const fishSize = floorSize(fish.fishLength);
-        const fishTime = formatTimeAgo(fish.timestamp);
-        const labelText = isTie ? ('BIG ONE タイ記録（' + bigFishList.length + '名）') : 'BIG ONE AWARD';
-        const commentHtml = fish.comment
-          ? '<div class="big-fish-comment">' + escapeHtml(fish.comment) + '</div>'
-          : '';
-
-        return (
-          '<div class="big-fish-card">' +
-            '<div class="big-fish-header">' +
-              '<span class="big-fish-label">' + escapeHtml(labelText) + '</span>' +
-              '<span class="big-fish-time">' + escapeHtml(fishTime) + '</span>' +
-            '</div>' +
-            '<div class="big-fish-content">' +
-              '<img src="' + escapeHtml(fish.imageUrl) + '" alt="最大魚">' +
-              '<div class="big-fish-info">' +
-                '<div class="big-fish-record">' + fishSize + ' cm</div>' +
-                '<div class="big-fish-sub">' + escapeHtml(fish.anglerName) + '</div>' +
-                commentHtml +
-              '</div>' +
-            '</div>' +
-          '</div>'
-        );
-      }).join('');
-
-      const byAngler = {};
-      posts.forEach(post => {
-        const name = post.anglerName.trim();
-        if (!name) return;
-        if (!byAngler[name]) byAngler[name] = [];
-        byAngler[name].push(floorSize(post.fishLength));
-      });
-
-      const rankings = Object.entries(byAngler).map(([name, lengths]) => {
-        const sorted = [...lengths].sort((a, b) => b - a);
-        const top3 = sorted.slice(0, 3);
-        const total = top3.reduce((sum, n) => sum + n, 0);
-        return { name, top3, total };
-      }).sort((a, b) => b.total - a.total);
-
-      let currentRank = 1;
-      rankingList.innerHTML = rankings.map((r, index) => {
-        if (index > 0 && r.total < rankings[index - 1].total) {
-          currentRank = index + 1;
-        }
-        const badgeClass = currentRank <= 3 ? ('rank-' + currentRank) : '';
-        const detailText = r.top3.map(n => String(n)).join(' / ');
-        return (
-          '<div class="ranking-card">' +
-            '<div class="rank-badge ' + badgeClass + '">' + currentRank + '</div>' +
-            '<div class="ranking-info">' +
-              '<div class="ranking-name">' + escapeHtml(r.name) + '</div>' +
-              '<div class="ranking-detail">上位3匹(' + r.top3.length + '匹集計): ' + detailText + ' cm</div>' +
-            '</div>' +
-            '<div class="ranking-total-wrap">' +
-              '<span class="ranking-total-label">合計</span>' +
-              '<span class="ranking-total-num">' + r.total + '<small style="font-size:0.7rem;">cm</small></span>' +
-            '</div>' +
-          '</div>'
-        );
-      }).join('');
-    }
-
-    async function loadTournamentData() {
-      if (!GAS_WEB_APP_URL) return;
-
-      try {
-        const res = await fetch(GAS_WEB_APP_URL);
-        const data = await res.json();
-        if (data.status === 'success') {
-          latestPosts = data.posts || [];
-          renderFeed(latestPosts);
-          renderRanking(latestPosts);
-        } else {
-          renderFeed([]);
-          renderRanking([]);
-        }
-      } catch (err) {
-        renderFeed([]);
-        renderRanking([]);
-      }
-    }
-
-    document.getElementById('refreshFeedBtn').addEventListener('click', loadTournamentData);
-    document.getElementById('refreshRankBtn').addEventListener('click', loadTournamentData);
-
-    document.getElementById('submitBtn').addEventListener('click', async () => {
-      const name = document.getElementById('anglerName').value.trim();
-      const rawLength = Number(document.getElementById('fishLength').value);
-      const comment = document.getElementById('fishComment').value.trim();
-
-      if (!name || !document.getElementById('fishLength').value || isNaN(rawLength) || !compressedImageBase64) {
-        alert('参加者名、サイズ、写真をすべて入力してください。');
-        return;
-      }
-
-      if (rawLength < 30) {
-        alert('サイズは30cm以上を入力してください。');
-        return;
-      }
-
-      const flooredLength = Math.floor(rawLength);
-
-      const submitBtn = document.getElementById('submitBtn');
-      submitBtn.disabled = true;
-      submitBtn.innerText = '送信中...';
-
-      try {
-        const response = await fetch(GAS_WEB_APP_URL, {
-          method: 'POST',
-          body: JSON.stringify({
-            anglerName: name,
-            fishLength: flooredLength,
-            comment: comment,
-            imageBase64: compressedImageBase64
-          })
-        });
-
-        const result = await response.json();
-
-        if (result.status === 'success') {
-          alert('投稿が完了しました！');
-          document.getElementById('postForm').reset();
-          document.getElementById('previewContainer').style.display = 'none';
-          compressedImageBase64 = '';
-
-          await loadTournamentData();
-          setActiveTab(1);
-        } else {
-          alert('送信エラー: ' + result.message);
-        }
-      } catch (err) {
-        alert('通信エラーが発生しました: ' + err.message);
-      } finally {
-        submitBtn.disabled = false;
-        submitBtn.innerText = '検量を送信する';
-      }
-    });
-
-    loadTournamentData();
-  </script>
-</body>
-</html>
+          if
