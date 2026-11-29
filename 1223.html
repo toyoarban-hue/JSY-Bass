@@ -66,22 +66,30 @@
     }
 
     .pages-container {
+      display: flex;
       flex: 1;
       min-height: 0;
       width: 100%;
-      overflow: hidden;
+      overflow-x: auto;
+      overflow-y: hidden;
+      scroll-snap-type: x mandatory;
+      scroll-behavior: smooth;
+      -webkit-overflow-scrolling: touch;
+      touch-action: pan-x pan-y;
+    }
+    .pages-container::-webkit-scrollbar {
+      display: none;
     }
 
     .page {
-      display: none;
+      flex: 0 0 100%;
       width: 100%;
       height: 100%;
+      scroll-snap-align: start;
+      scroll-snap-stop: always;
       overflow-y: auto;
       -webkit-overflow-scrolling: touch;
       padding: 16px 16px 64px;
-    }
-    .page.active {
-      display: block;
     }
 
     .card {
@@ -414,7 +422,7 @@
   <div class="pages-container" id="pagesContainer">
 
     <!-- ① 投稿専用画面 -->
-    <section class="page active" id="page-post">
+    <section class="page" id="page-post">
       <div class="section-heading">釣果の検量投稿</div>
       <div class="card">
         <form id="postForm">
@@ -478,4 +486,233 @@
     <!-- ③ 順位表＋現時点の最大魚 -->
     <section class="page" id="page-ranking">
       <div class="section-heading heading-long">
-        <span>現時点の最大魚（シングルレコード
+        <span>現時点の最大魚（シングルレコード）</span>
+        <button type="button" class="refresh-btn" id="refreshRankBtn">更新</button>
+      </div>
+      <div id="bigFishArea">
+        <div class="empty-msg">読み込み中...</div>
+      </div>
+
+      <div class="section-heading" style="margin-top: 16px;">3匹合計 全体順位（全投稿反映）</div>
+      <div id="rankingList">
+        <div class="empty-msg">読み込み中...</div>
+      </div>
+    </section>
+
+  </div>
+
+  <script>
+    const GAS_WEB_APP_URL = 'https://script.google.com/macros/s/AKfycbxOoHBCpGsrnDYF7FFx2Lopgu-rDwtECyiW9dOe7EmJa3ugQpLZ0sNNxSnrfy37hhEh/exec';
+
+    // 本番シークレット期間: 2026年12月23日 12:00 〜 15:00
+    const LOCK_START_DATE = new Date('2026-12-23T12:00:00+09:00');
+    const LOCK_END_DATE   = new Date('2026-12-23T15:00:00+09:00');
+
+    const ADMIN_PASSCODE = '4623';
+    let isAdminUnlocked = sessionStorage.getItem('jsy_1223_admin_unlocked') === '1';
+    let latestPosts = [];
+    let feedLockError = '';
+    let rankLockError = '';
+
+    const pagesContainer = document.getElementById('pagesContainer');
+    const tabBtns = document.querySelectorAll('.tab-btn');
+    let scrollTimer = null;
+
+    function highlightTab(index) {
+      tabBtns.forEach((btn, idx) => {
+        btn.classList.toggle('active', idx === index);
+      });
+    }
+
+    function goToTab(index) {
+      highlightTab(index);
+      pagesContainer.scrollTo({
+        left: pagesContainer.clientWidth * index,
+        behavior: 'smooth'
+      });
+    }
+
+    tabBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const index = Number(btn.dataset.index);
+        goToTab(index);
+      });
+    });
+
+    pagesContainer.addEventListener('scroll', () => {
+      if (!pagesContainer.clientWidth) return;
+      clearTimeout(scrollTimer);
+      scrollTimer = setTimeout(() => {
+        const currentIndex = Math.round(pagesContainer.scrollLeft / pagesContainer.clientWidth);
+        highlightTab(currentIndex);
+      }, 60);
+    }, { passive: true });
+
+    const photoInput = document.getElementById('photoInput');
+    const previewContainer = document.getElementById('previewContainer');
+    const imagePreview = document.getElementById('imagePreview');
+    const compressInfo = document.getElementById('compressInfo');
+    let compressedImageBase64 = '';
+
+    photoInput.addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+
+      const originalSizeMB = (file.size / (1024 * 1024)).toFixed(2);
+      const reader = new FileReader();
+
+      reader.onload = (event) => {
+        const img = new Image();
+        img.onload = () => {
+          const maxDimension = 1000;
+          let width = img.width;
+          let height = img.height;
+
+          if (width > height) {
+            if (width > maxDimension) {
+              height = Math.round((height * maxDimension) / width);
+              width = maxDimension;
+            }
+          } else {
+            if (height > maxDimension) {
+              width = Math.round((width * maxDimension) / height);
+              height = maxDimension;
+            }
+          }
+
+          const canvas = document.createElement('canvas');
+          canvas.width = width;
+          canvas.height = height;
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, width, height);
+
+          compressedImageBase64 = canvas.toDataURL('image/jpeg', 0.75);
+          const compressedSizeKB = ((compressedImageBase64.length * 3) / 4 / 1024).toFixed(1);
+
+          imagePreview.src = compressedImageBase64;
+          compressInfo.innerHTML = '軽量化完了: ' + originalSizeMB + ' MB ➔ <b>' + compressedSizeKB + ' KB</b>';
+          previewContainer.style.display = 'block';
+        };
+        img.src = event.target.result;
+      };
+      reader.readAsDataURL(file);
+    });
+
+    function floorSize(val) {
+      const num = Number(val);
+      if (isNaN(num)) return 0;
+      return Math.floor(num);
+    }
+
+    function formatTimeAgo(isoString) {
+      const date = new Date(isoString);
+      if (isNaN(date.getTime())) return isoString;
+      const hours = String(date.getHours()).padStart(2, '0');
+      const minutes = String(date.getMinutes()).padStart(2, '0');
+      return hours + ':' + minutes;
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function isSecretTimeWindow() {
+      const now = new Date();
+      return now >= LOCK_START_DATE && now < LOCK_END_DATE;
+    }
+
+    function canViewSecretContent() {
+      return !isSecretTimeWindow() || isAdminUnlocked;
+    }
+
+    function renderLockBox(targetId, errorMsg) {
+      const target = document.getElementById(targetId);
+      const errHtml = errorMsg ? '<div class="lock-error">' + escapeHtml(errorMsg) + '</div>' : '';
+      target.innerHTML =
+        '<div class="lock-card">' +
+          '<div class="lock-title">🔒 12:00〜15:00 シークレットタイム</div>' +
+          '<div class="lock-desc">結果発表までの間、フィードと順位表は非表示です（投稿は引き続き可能です）。</div>' +
+          '<div class="lock-form">' +
+            '<input type="password" class="lock-input" data-role="admin-pass" placeholder="管理者パス">' +
+            '<button type="button" class="lock-btn" data-role="admin-unlock">解除</button>' +
+          '</div>' +
+          errHtml +
+        '</div>';
+    }
+
+    function bindLockEvents() {
+      document.querySelectorAll('[data-role="admin-unlock"]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const card = btn.closest('.lock-card');
+          const input = card ? card.querySelector('[data-role="admin-pass"]') : null;
+          const entered = input ? input.value.trim() : '';
+
+          if (entered === ADMIN_PASSCODE) {
+            isAdminUnlocked = true;
+            sessionStorage.setItem('jsy_1223_admin_unlocked', '1');
+            feedLockError = '';
+            rankLockError = '';
+            renderFeed(latestPosts);
+            renderRanking(latestPosts);
+          } else {
+            feedLockError = 'パスワードが違います。';
+            rankLockError = 'パスワードが違います。';
+            renderFeed(latestPosts);
+            renderRanking(latestPosts);
+          }
+        });
+      });
+    }
+
+    function renderFeed(posts) {
+      const feedList = document.getElementById('feedList');
+
+      if (!canViewSecretContent()) {
+        renderLockBox('feedList', feedLockError);
+        bindLockEvents();
+        return;
+      }
+
+      if (!posts || posts.length === 0) {
+        feedList.innerHTML = '<div class="empty-msg">まだ釣果の投稿がありません。</div>';
+        return;
+      }
+
+      const newestFirst = [...posts].reverse();
+      feedList.innerHTML = newestFirst.map(post => {
+        const sizeVal = floorSize(post.fishLength);
+        const commentHtml = post.comment
+          ? '<div class="feed-comment">' + escapeHtml(post.comment) + '</div>'
+          : '';
+        return (
+          '<div class="feed-card">' +
+            '<img src="' + escapeHtml(post.imageUrl) + '" alt="釣果写真" loading="lazy">' +
+            '<div class="feed-body">' +
+              '<div class="feed-top">' +
+                '<span class="feed-angler">' + escapeHtml(post.anglerName) + '</span>' +
+                '<span class="feed-size">' + sizeVal + ' cm</span>' +
+              '</div>' +
+              commentHtml +
+              '<div class="feed-meta">' + formatTimeAgo(post.timestamp) + '</div>' +
+            '</div>' +
+          '</div>'
+        );
+      }).join('');
+    }
+
+    function renderRanking(posts) {
+      const bigFishArea = document.getElementById('bigFishArea');
+      const rankingList = document.getElementById('rankingList');
+
+      if (!canViewSecretContent()) {
+        renderLockBox('bigFishArea', rankLockError);
+        rankingList.innerHTML = '<div class="empty-msg">🔒 12:00〜15:00 は順位表を非表示中です。</div>';
+        bindLockEvents();
+        return;
+      }
+
+      if (!posts || posts.length
