@@ -2,7 +2,7 @@
 <html lang="ja">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>年末恒例！ JSYバス例会オールスター 12/23 相模湖</title>
   <style>
     * {
@@ -11,15 +11,12 @@
       padding: 0;
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
     }
-    body {
+    html, body {
       background-color: #f0f4f8;
       color: #222;
       max-width: 480px;
       margin: 0 auto;
-      height: 100dvh;
-      display: flex;
-      flex-direction: column;
-      overflow: hidden;
+      min-height: 100vh;
     }
 
     header {
@@ -27,8 +24,9 @@
       color: white;
       padding: 12px 14px;
       text-align: center;
-      flex-shrink: 0;
-      z-index: 10;
+      position: sticky;
+      top: 0;
+      z-index: 20;
     }
     header h1 {
       font-size: 1.05rem;
@@ -54,13 +52,11 @@
       background: transparent;
       border: none;
       color: #b8d0e6;
-      padding: 8px 4px;
-      font-size: 0.8rem;
+      padding: 9px 4px;
+      font-size: 0.82rem;
       font-weight: bold;
       border-radius: 6px;
       cursor: pointer;
-      transition: all 0.2s;
-      touch-action: manipulation;
     }
     .tab-btn.active {
       background-color: #ffffff;
@@ -68,20 +64,13 @@
     }
 
     .pages-container {
-      flex: 1;
-      min-height: 0;
       width: 100%;
-      position: relative;
-      overflow: hidden;
+      padding: 16px 16px 72px;
     }
 
     .page {
       display: none;
       width: 100%;
-      height: 100%;
-      overflow-y: auto;
-      -webkit-overflow-scrolling: touch;
-      padding: 16px 16px 64px;
     }
     .page.active {
       display: block;
@@ -408,16 +397,16 @@
   <header>
     <h1>年末恒例！ JSYバス例会オールスター<span class="title-sub">12/23 相模湖</span></h1>
     <div class="tab-bar" id="tabBar">
-      <button type="button" class="tab-btn active" onclick="switchTab(0)">① 投稿</button>
-      <button type="button" class="tab-btn" onclick="switchTab(1)">② フィード</button>
-      <button type="button" class="tab-btn" onclick="switchTab(2)">③ 順位・最大</button>
+      <button type="button" id="tabBtn0" class="tab-btn active" onclick="showPage(0)">① 投稿</button>
+      <button type="button" id="tabBtn1" class="tab-btn" onclick="showPage(1)">② フィード</button>
+      <button type="button" id="tabBtn2" class="tab-btn" onclick="showPage(2)">③ 順位・最大</button>
     </div>
   </header>
 
   <div class="pages-container" id="pagesContainer">
 
     <!-- ① 投稿専用画面 -->
-    <section class="page active" id="page-post">
+    <section class="page active" id="page-0">
       <div class="section-heading">釣果の検量投稿</div>
       <div class="card">
         <form id="postForm">
@@ -483,7 +472,7 @@
     </section>
 
     <!-- ② タイムフィード画面 -->
-    <section class="page" id="page-feed">
+    <section class="page" id="page-1">
       <div class="section-heading">
         <span>リアルタイムフィード</span>
         <button type="button" class="refresh-btn" id="refreshFeedBtn">更新</button>
@@ -494,7 +483,7 @@
     </section>
 
     <!-- ③ 順位表＋現時点の最大魚 -->
-    <section class="page" id="page-ranking">
+    <section class="page" id="page-2">
       <div class="section-heading heading-long">
         <span>現時点の最大魚（シングルレコード）</span>
         <button type="button" class="refresh-btn" id="refreshRankBtn">更新</button>
@@ -503,4 +492,405 @@
         <div class="empty-msg">読み込み中...</div>
       </div>
 
-      <div class="section-heading"
+      <div class="section-heading" style="margin-top: 16px;">3匹合計 全体順位（全投稿反映）</div>
+      <div id="rankingList">
+        <div class="empty-msg">読み込み中...</div>
+      </div>
+    </section>
+
+  </div>
+
+  <script>
+    // タブ切替を最優先で独立定義（他処理の影響を受けにくくする）
+    var currentPageIndex = 0;
+    function showPage(idx) {
+      try {
+        if (idx !== 0 && idx !== 1 && idx !== 2) return;
+        currentPageIndex = idx;
+        for (var i = 0; i < 3; i++) {
+          var btn = document.getElementById('tabBtn' + i);
+          var pg = document.getElementById('page-' + i);
+          if (btn) {
+            if (i === idx) btn.classList.add('active');
+            else btn.classList.remove('active');
+          }
+          if (pg) {
+            if (i === idx) pg.classList.add('active');
+            else pg.classList.remove('active');
+          }
+        }
+        window.scrollTo(0, 0);
+      } catch (e) {}
+    }
+
+    (function initSwipe() {
+      var container = document.getElementById('pagesContainer');
+      if (!container) return;
+      var sx = 0, sy = 0;
+      container.addEventListener('touchstart', function (e) {
+        if (e.touches && e.touches.length === 1) {
+          sx = e.touches[0].clientX;
+          sy = e.touches[0].clientY;
+        }
+      }, { passive: true });
+      container.addEventListener('touchend', function (e) {
+        if (!e.changedTouches || e.changedTouches.length !== 1) return;
+        var dx = e.changedTouches[0].clientX - sx;
+        var dy = e.changedTouches[0].clientY - sy;
+        if (Math.abs(dx) > 55 && Math.abs(dx) > Math.abs(dy) * 1.5) {
+          if (dx < 0 && currentPageIndex < 2) showPage(currentPageIndex + 1);
+          else if (dx > 0 && currentPageIndex > 0) showPage(currentPageIndex - 1);
+        }
+      }, { passive: true });
+    })();
+
+    const GAS_WEB_APP_URL = 'https://script.google.com/macros/s/AKfycbxOoHBCpGsrnDYF7FFx2Lopgu-rDwtECyiW9dOe7EmJa3ugQpLZ0sNNxSnrfy37hhEh/exec';
+
+    // テスト用シークレット期間: 毎日 23:25 〜 23:30（JST）
+    // ※本番に戻す場合は 2026-12-23T12:00:00+09:00 〜 2026-12-23T15:00:00+09:00 に戻してください
+    const LOCK_START_MINUTES = 23 * 60 + 25; // 23:25
+    const LOCK_END_MINUTES   = 23 * 60 + 30; // 23:30
+
+    const ADMIN_PASSCODE = '4623';
+    let isAdminUnlocked = false;
+    try {
+      isAdminUnlocked = sessionStorage.getItem('jsy_1223_admin_unlocked') === '1';
+    } catch (e) {}
+
+    let latestPosts = [];
+    let feedLockError = '';
+    let rankLockError = '';
+
+    const photoInput = document.getElementById('photoInput');
+    const previewContainer = document.getElementById('previewContainer');
+    const imagePreview = document.getElementById('imagePreview');
+    const compressInfo = document.getElementById('compressInfo');
+    let compressedImageBase64 = '';
+
+    photoInput.addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+
+      const originalSizeMB = (file.size / (1024 * 1024)).toFixed(2);
+      const reader = new FileReader();
+
+      reader.onload = (event) => {
+        const img = new Image();
+        img.onload = () => {
+          const maxDimension = 1000;
+          let width = img.width;
+          let height = img.height;
+
+          if (width > height) {
+            if (width > maxDimension) {
+              height = Math.round((height * maxDimension) / width);
+              width = maxDimension;
+            }
+          } else {
+            if (height > maxDimension) {
+              width = Math.round((width * maxDimension) / height);
+              height = maxDimension;
+            }
+          }
+
+          const canvas = document.createElement('canvas');
+          canvas.width = width;
+          canvas.height = height;
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, width, height);
+
+          compressedImageBase64 = canvas.toDataURL('image/jpeg', 0.75);
+          const compressedSizeKB = ((compressedImageBase64.length * 3) / 4 / 1024).toFixed(1);
+
+          imagePreview.src = compressedImageBase64;
+          compressInfo.innerHTML = '軽量化完了: ' + originalSizeMB + ' MB ➔ <b>' + compressedSizeKB + ' KB</b>';
+          previewContainer.style.display = 'block';
+        };
+        img.src = event.target.result;
+      };
+      reader.readAsDataURL(file);
+    });
+
+    function floorSize(val) {
+      const num = Number(val);
+      if (isNaN(num)) return 0;
+      return Math.floor(num);
+    }
+
+    function formatTimeAgo(isoString) {
+      const date = new Date(isoString);
+      if (isNaN(date.getTime())) return isoString;
+      const hours = String(date.getHours()).padStart(2, '0');
+      const minutes = String(date.getMinutes()).padStart(2, '0');
+      return hours + ':' + minutes;
+    }
+
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function getJstMinutesOfDay() {
+      const now = new Date();
+      const utcMs = now.getTime() + now.getTimezoneOffset() * 60000;
+      const jst = new Date(utcMs + 9 * 3600000);
+      return jst.getHours() * 60 + jst.getMinutes();
+    }
+
+    function isSecretTimeWindow() {
+      const mins = getJstMinutesOfDay();
+      return mins >= LOCK_START_MINUTES && mins < LOCK_END_MINUTES;
+    }
+
+    function canViewSecretContent() {
+      return !isSecretTimeWindow() || isAdminUnlocked;
+    }
+
+    function renderLockBox(targetId, errorMsg) {
+      const target = document.getElementById(targetId);
+      if (!target) return;
+      const errHtml = errorMsg ? '<div class="lock-error">' + escapeHtml(errorMsg) + '</div>' : '';
+      target.innerHTML =
+        '<div class="lock-card">' +
+          '<div class="lock-title">🔒 23:25〜23:30 シークレットタイム（テスト中）</div>' +
+          '<div class="lock-desc">結果発表までの間、フィードと順位表は非表示です（投稿は引き続き可能です）。</div>' +
+          '<div class="lock-form">' +
+            '<input type="password" class="lock-input" data-role="admin-pass" placeholder="管理者パス">' +
+            '<button type="button" class="lock-btn" data-role="admin-unlock">解除</button>' +
+          '</div>' +
+          errHtml +
+        '</div>';
+    }
+
+    function bindLockEvents() {
+      document.querySelectorAll('[data-role="admin-unlock"]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const card = btn.closest('.lock-card');
+          const input = card ? card.querySelector('[data-role="admin-pass"]') : null;
+          const entered = input ? input.value.trim() : '';
+
+          if (entered === ADMIN_PASSCODE) {
+            isAdminUnlocked = true;
+            try { sessionStorage.setItem('jsy_1223_admin_unlocked', '1'); } catch (e) {}
+            feedLockError = '';
+            rankLockError = '';
+            renderFeed(latestPosts);
+            renderRanking(latestPosts);
+          } else {
+            feedLockError = 'パスワードが違います。';
+            rankLockError = 'パスワードが違います。';
+            renderFeed(latestPosts);
+            renderRanking(latestPosts);
+          }
+        });
+      });
+    }
+
+    function renderFeed(posts) {
+      const feedList = document.getElementById('feedList');
+      if (!feedList) return;
+
+      if (!canViewSecretContent()) {
+        renderLockBox('feedList', feedLockError);
+        bindLockEvents();
+        return;
+      }
+
+      if (!posts || posts.length === 0) {
+        feedList.innerHTML = '<div class="empty-msg">まだ釣果の投稿がありません。</div>';
+        return;
+      }
+
+      const newestFirst = [...posts].reverse();
+      feedList.innerHTML = newestFirst.map(post => {
+        const sizeVal = floorSize(post.fishLength);
+        const commentHtml = post.comment
+          ? '<div class="feed-comment">' + escapeHtml(post.comment) + '</div>'
+          : '';
+        return (
+          '<div class="feed-card">' +
+            '<img src="' + escapeHtml(post.imageUrl) + '" alt="釣果写真" loading="lazy">' +
+            '<div class="feed-body">' +
+              '<div class="feed-top">' +
+                '<span class="feed-angler">' + escapeHtml(post.anglerName) + '</span>' +
+                '<span class="feed-size">' + sizeVal + ' cm</span>' +
+              '</div>' +
+              commentHtml +
+              '<div class="feed-meta">' + formatTimeAgo(post.timestamp) + '</div>' +
+            '</div>' +
+          '</div>'
+        );
+      }).join('');
+    }
+
+    function renderRanking(posts) {
+      const bigFishArea = document.getElementById('bigFishArea');
+      const rankingList = document.getElementById('rankingList');
+      if (!bigFishArea || !rankingList) return;
+
+      if (!canViewSecretContent()) {
+        renderLockBox('bigFishArea', rankLockError);
+        rankingList.innerHTML = '<div class="empty-msg">🔒 23:25〜23:30 は順位表を非表示中です。</div>';
+        bindLockEvents();
+        return;
+      }
+
+      if (!posts || posts.length === 0) {
+        bigFishArea.innerHTML = '<div class="empty-msg">まだ記録がありません。</div>';
+        rankingList.innerHTML = '<div class="empty-msg">まだ順位データがありません。</div>';
+        return;
+      }
+
+      const maxSize = Math.max(...posts.map(p => floorSize(p.fishLength)));
+      const bigFishList = posts.filter(p => floorSize(p.fishLength) === maxSize);
+      const isTie = bigFishList.length > 1;
+
+      bigFishArea.innerHTML = bigFishList.map((fish) => {
+        const fishSize = floorSize(fish.fishLength);
+        const fishTime = formatTimeAgo(fish.timestamp);
+        const labelText = isTie ? ('BIG ONE タイ記録（' + bigFishList.length + '名）') : 'BIG ONE AWARD';
+        const commentHtml = fish.comment
+          ? '<div class="big-fish-comment">' + escapeHtml(fish.comment) + '</div>'
+          : '';
+
+        return (
+          '<div class="big-fish-card">' +
+            '<div class="big-fish-header">' +
+              '<span class="big-fish-label">' + escapeHtml(labelText) + '</span>' +
+              '<span class="big-fish-time">' + escapeHtml(fishTime) + '</span>' +
+            '</div>' +
+            '<div class="big-fish-content">' +
+              '<img src="' + escapeHtml(fish.imageUrl) + '" alt="最大魚">' +
+              '<div class="big-fish-info">' +
+                '<div class="big-fish-record">' + fishSize + ' cm</div>' +
+                '<div class="big-fish-sub">' + escapeHtml(fish.anglerName) + '</div>' +
+                commentHtml +
+              '</div>' +
+            '</div>' +
+          '</div>'
+        );
+      }).join('');
+
+      const byAngler = {};
+      posts.forEach(post => {
+        const name = String(post.anglerName || '').trim();
+        if (!name) return;
+        if (!byAngler[name]) byAngler[name] = [];
+        byAngler[name].push(floorSize(post.fishLength));
+      });
+
+      const rankings = Object.entries(byAngler).map(([name, lengths]) => {
+        const sorted = [...lengths].sort((a, b) => b - a);
+        const top3 = sorted.slice(0, 3);
+        const total = top3.reduce((sum, n) => sum + n, 0);
+        return { name, top3, total };
+      }).sort((a, b) => b.total - a.total);
+
+      let currentRank = 1;
+      rankingList.innerHTML = rankings.map((r, index) => {
+        if (index > 0 && r.total < rankings[index - 1].total) {
+          currentRank = index + 1;
+        }
+        const badgeClass = currentRank <= 3 ? ('rank-' + currentRank) : '';
+        const detailText = r.top3.map(n => String(n)).join(' / ');
+        return (
+          '<div class="ranking-card">' +
+            '<div class="rank-badge ' + badgeClass + '">' + currentRank + '</div>' +
+            '<div class="ranking-info">' +
+              '<div class="ranking-name">' + escapeHtml(r.name) + '</div>' +
+              '<div class="ranking-detail">上位3匹(' + r.top3.length + '匹集計): ' + detailText + ' cm</div>' +
+            '</div>' +
+            '<div class="ranking-total-wrap">' +
+              '<span class="ranking-total-label">合計</span>' +
+              '<span class="ranking-total-num">' + r.total + '<small style="font-size:0.7rem;">cm</small></span>' +
+            '</div>' +
+          '</div>'
+        );
+      }).join('');
+    }
+
+    async function loadTournamentData() {
+      if (!GAS_WEB_APP_URL) return;
+
+      try {
+        const res = await fetch(GAS_WEB_APP_URL);
+        const data = await res.json();
+        if (data && data.status === 'success') {
+          latestPosts = data.posts || [];
+          renderFeed(latestPosts);
+          renderRanking(latestPosts);
+        } else {
+          renderFeed([]);
+          renderRanking([]);
+        }
+      } catch (err) {
+        renderFeed([]);
+        renderRanking([]);
+      }
+    }
+
+    document.getElementById('refreshFeedBtn').addEventListener('click', loadTournamentData);
+    document.getElementById('refreshRankBtn').addEventListener('click', loadTournamentData);
+
+    document.getElementById('submitBtn').addEventListener('click', async () => {
+      const name = document.getElementById('anglerName').value.trim();
+      const rawLength = Number(document.getElementById('fishLength').value);
+      const comment = document.getElementById('fishComment').value.trim();
+
+      if (!name || !document.getElementById('fishLength').value || isNaN(rawLength) || !compressedImageBase64) {
+        alert('参加者名、サイズ、写真をすべて入力してください。');
+        return;
+      }
+
+      if (rawLength < 30) {
+        alert('サイズは30cm以上を入力してください。');
+        return;
+      }
+
+      const flooredLength = Math.floor(rawLength);
+
+      const submitBtn = document.getElementById('submitBtn');
+      submitBtn.disabled = true;
+      submitBtn.innerText = '送信中...';
+
+      try {
+        const response = await fetch(GAS_WEB_APP_URL, {
+          method: 'POST',
+          body: JSON.stringify({
+            anglerName: name,
+            fishLength: flooredLength,
+            comment: comment,
+            imageBase64: compressedImageBase64
+          })
+        });
+
+        const result = await response.json();
+
+        if (result.status === 'success') {
+          alert('投稿が完了しました！');
+          document.getElementById('postForm').reset();
+          document.getElementById('previewContainer').style.display = 'none';
+          compressedImageBase64 = '';
+
+          await loadTournamentData();
+          showPage(1);
+        } else {
+          alert('送信エラー: ' + result.message);
+        }
+      } catch (err) {
+        alert('通信エラーが発生しました: ' + err.message);
+      } finally {
+        submitBtn.disabled = false;
+        submitBtn.innerText = '検量を送信する';
+      }
+    });
+
+    renderFeed(latestPosts);
+    renderRanking(latestPosts);
+    loadTournamentData();
+  </script>
+</body>
+</html>
