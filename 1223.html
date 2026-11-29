@@ -119,12 +119,24 @@
     .form-group {
       margin-bottom: 14px;
     }
+    .label-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 8px;
+      margin-bottom: 6px;
+    }
     .form-group label {
       display: block;
       font-size: 0.85rem;
       font-weight: bold;
-      margin-bottom: 6px;
       color: #444;
+      margin-bottom: 0;
+    }
+    .field-note {
+      font-size: 0.75rem;
+      color: #64748b;
+      font-weight: normal;
     }
     .form-group input,
     .form-group select,
@@ -412,7 +424,10 @@
       <div class="card">
         <form id="postForm">
           <div class="form-group">
-            <label for="anglerName">参加者名</label>
+            <div class="label-row">
+              <label for="anglerName">参加者名</label>
+              <span class="field-note">※順不同・敬称略</span>
+            </div>
             <select id="anglerName" required>
               <option value="">選択してください</option>
               <option value="吉岡 (新つくば店)">吉岡 (新つくば店)</option>
@@ -523,7 +538,6 @@
       } catch (e) {}
     }
 
-    // 軽い横スワイプでも素直に反応するように調整
     (function initSwipe() {
       var container = document.getElementById('pagesContainer');
       if (!container) return;
@@ -838,4 +852,56 @@
       const comment = document.getElementById('fishComment').value.trim();
 
       if (!name || !document.getElementById('fishLength').value || isNaN(rawLength) || !compressedImageBase64) {
-        alert('参加者名、
+        alert('参加者名、サイズ、写真をすべて入力してください。');
+        return;
+      }
+
+      if (rawLength < 30) {
+        alert('サイズは30cm以上を入力してください。');
+        return;
+      }
+
+      const flooredLength = Math.floor(rawLength);
+
+      const submitBtn = document.getElementById('submitBtn');
+      submitBtn.disabled = true;
+      submitBtn.innerText = '送信中...';
+
+      try {
+        const response = await fetch(GAS_WEB_APP_URL, {
+          method: 'POST',
+          body: JSON.stringify({
+            anglerName: name,
+            fishLength: flooredLength,
+            comment: comment,
+            imageBase64: compressedImageBase64
+          })
+        });
+
+        const result = await response.json();
+
+        if (result.status === 'success') {
+          alert('投稿が完了しました！');
+          document.getElementById('postForm').reset();
+          document.getElementById('previewContainer').style.display = 'none';
+          compressedImageBase64 = '';
+
+          await loadTournamentData();
+          showPage(1);
+        } else {
+          alert('送信エラー: ' + result.message);
+        }
+      } catch (err) {
+        alert('通信エラーが発生しました: ' + err.message);
+      } finally {
+        submitBtn.disabled = false;
+        submitBtn.innerText = '検量を送信する';
+      }
+    });
+
+    renderFeed(latestPosts);
+    renderRanking(latestPosts);
+    loadTournamentData();
+  </script>
+</body>
+</html>
