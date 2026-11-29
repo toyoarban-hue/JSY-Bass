@@ -66,6 +66,7 @@
     .pages-container {
       width: 100%;
       padding: 16px 16px 72px;
+      touch-action: pan-y;
     }
 
     .page {
@@ -501,7 +502,6 @@
   </div>
 
   <script>
-    // タブ切替を最優先で独立定義（他処理の影響を受けにくくする）
     var currentPageIndex = 0;
     function showPage(idx) {
       try {
@@ -523,21 +523,26 @@
       } catch (e) {}
     }
 
+    // 軽い横スワイプでも素直に反応するように調整
     (function initSwipe() {
       var container = document.getElementById('pagesContainer');
       if (!container) return;
-      var sx = 0, sy = 0;
+      var sx = 0, sy = 0, triggered = false;
+
       container.addEventListener('touchstart', function (e) {
         if (e.touches && e.touches.length === 1) {
           sx = e.touches[0].clientX;
           sy = e.touches[0].clientY;
+          triggered = false;
         }
       }, { passive: true });
-      container.addEventListener('touchend', function (e) {
-        if (!e.changedTouches || e.changedTouches.length !== 1) return;
-        var dx = e.changedTouches[0].clientX - sx;
-        var dy = e.changedTouches[0].clientY - sy;
-        if (Math.abs(dx) > 55 && Math.abs(dx) > Math.abs(dy) * 1.5) {
+
+      container.addEventListener('touchmove', function (e) {
+        if (triggered || !e.touches || e.touches.length !== 1) return;
+        var dx = e.touches[0].clientX - sx;
+        var dy = e.touches[0].clientY - sy;
+        if (Math.abs(dx) > 35 && Math.abs(dx) > Math.abs(dy) * 1.25) {
+          triggered = true;
           if (dx < 0 && currentPageIndex < 2) showPage(currentPageIndex + 1);
           else if (dx > 0 && currentPageIndex > 0) showPage(currentPageIndex - 1);
         }
@@ -546,10 +551,9 @@
 
     const GAS_WEB_APP_URL = 'https://script.google.com/macros/s/AKfycbxOoHBCpGsrnDYF7FFx2Lopgu-rDwtECyiW9dOe7EmJa3ugQpLZ0sNNxSnrfy37hhEh/exec';
 
-    // テスト用シークレット期間: 毎日 23:25 〜 23:30（JST）
-    // ※本番に戻す場合は 2026-12-23T12:00:00+09:00 〜 2026-12-23T15:00:00+09:00 に戻してください
-    const LOCK_START_MINUTES = 23 * 60 + 25; // 23:25
-    const LOCK_END_MINUTES   = 23 * 60 + 30; // 23:30
+    // 本番シークレット期間: 2026年12月23日 12:00 〜 15:00（JST）
+    const LOCK_START_DATE = new Date('2026-12-23T12:00:00+09:00');
+    const LOCK_END_DATE   = new Date('2026-12-23T15:00:00+09:00');
 
     const ADMIN_PASSCODE = '4623';
     let isAdminUnlocked = false;
@@ -633,16 +637,9 @@
         .replace(/"/g, '&quot;');
     }
 
-    function getJstMinutesOfDay() {
-      const now = new Date();
-      const utcMs = now.getTime() + now.getTimezoneOffset() * 60000;
-      const jst = new Date(utcMs + 9 * 3600000);
-      return jst.getHours() * 60 + jst.getMinutes();
-    }
-
     function isSecretTimeWindow() {
-      const mins = getJstMinutesOfDay();
-      return mins >= LOCK_START_MINUTES && mins < LOCK_END_MINUTES;
+      const now = new Date();
+      return now >= LOCK_START_DATE && now < LOCK_END_DATE;
     }
 
     function canViewSecretContent() {
@@ -655,7 +652,7 @@
       const errHtml = errorMsg ? '<div class="lock-error">' + escapeHtml(errorMsg) + '</div>' : '';
       target.innerHTML =
         '<div class="lock-card">' +
-          '<div class="lock-title">🔒 23:25〜23:30 シークレットタイム（テスト中）</div>' +
+          '<div class="lock-title">🔒 12:00〜15:00 シークレットタイム</div>' +
           '<div class="lock-desc">結果発表までの間、フィードと順位表は非表示です（投稿は引き続き可能です）。</div>' +
           '<div class="lock-form">' +
             '<input type="password" class="lock-input" data-role="admin-pass" placeholder="管理者パス">' +
@@ -733,7 +730,7 @@
 
       if (!canViewSecretContent()) {
         renderLockBox('bigFishArea', rankLockError);
-        rankingList.innerHTML = '<div class="empty-msg">🔒 23:25〜23:30 は順位表を非表示中です。</div>';
+        rankingList.innerHTML = '<div class="empty-msg">🔒 12:00〜15:00 は順位表を非表示中です。</div>';
         bindLockEvents();
         return;
       }
@@ -841,56 +838,4 @@
       const comment = document.getElementById('fishComment').value.trim();
 
       if (!name || !document.getElementById('fishLength').value || isNaN(rawLength) || !compressedImageBase64) {
-        alert('参加者名、サイズ、写真をすべて入力してください。');
-        return;
-      }
-
-      if (rawLength < 30) {
-        alert('サイズは30cm以上を入力してください。');
-        return;
-      }
-
-      const flooredLength = Math.floor(rawLength);
-
-      const submitBtn = document.getElementById('submitBtn');
-      submitBtn.disabled = true;
-      submitBtn.innerText = '送信中...';
-
-      try {
-        const response = await fetch(GAS_WEB_APP_URL, {
-          method: 'POST',
-          body: JSON.stringify({
-            anglerName: name,
-            fishLength: flooredLength,
-            comment: comment,
-            imageBase64: compressedImageBase64
-          })
-        });
-
-        const result = await response.json();
-
-        if (result.status === 'success') {
-          alert('投稿が完了しました！');
-          document.getElementById('postForm').reset();
-          document.getElementById('previewContainer').style.display = 'none';
-          compressedImageBase64 = '';
-
-          await loadTournamentData();
-          showPage(1);
-        } else {
-          alert('送信エラー: ' + result.message);
-        }
-      } catch (err) {
-        alert('通信エラーが発生しました: ' + err.message);
-      } finally {
-        submitBtn.disabled = false;
-        submitBtn.innerText = '検量を送信する';
-      }
-    });
-
-    renderFeed(latestPosts);
-    renderRanking(latestPosts);
-    loadTournamentData();
-  </script>
-</body>
-</html>
+        alert('参加者名、
