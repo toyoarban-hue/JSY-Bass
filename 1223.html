@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>ＪＳＹバス例会、オールスター 12/23 相模湖</title>
+  <title>年末恒例！ ＪＳＹバス例会オールスター 12/23 相模湖</title>
   <style>
     * {
       box-sizing: border-box;
@@ -496,9 +496,11 @@
   <script>
     const GAS_WEB_APP_URL = 'https://script.google.com/macros/s/AKfycbxOoHBCpGsrnDYF7FFx2Lopgu-rDwtECyiW9dOe7EmJa3ugQpLZ0sNNxSnrfy37hhEh/exec';
 
-    const LOCK_START_MINUTES = 12 * 60;
-    const LOCK_END_MINUTES = 14 * 60;
-    const ADMIN_PASSCODE = '1223';
+    // 本番シークレット期間: 2026年12月23日 12:00 〜 15:00
+    const LOCK_START_DATE = new Date('2026-12-23T12:00:00+09:00');
+    const LOCK_END_DATE   = new Date('2026-12-23T15:00:00+09:00');
+
+    const ADMIN_PASSCODE = '4623';
     let isAdminUnlocked = sessionStorage.getItem('jsy_1223_admin_unlocked') === '1';
     let latestPosts = [];
     let feedLockError = '';
@@ -597,8 +599,7 @@
 
     function isSecretTimeWindow() {
       const now = new Date();
-      const minutes = now.getHours() * 60 + now.getMinutes();
-      return minutes >= LOCK_START_MINUTES && minutes < LOCK_END_MINUTES;
+      return now >= LOCK_START_DATE && now < LOCK_END_DATE;
     }
 
     function canViewSecretContent() {
@@ -610,8 +611,8 @@
       const errHtml = errorMsg ? '<div class="lock-error">' + escapeHtml(errorMsg) + '</div>' : '';
       target.innerHTML =
         '<div class="lock-card">' +
-          '<div class="lock-title">🔒 12:00〜14:00 シークレットタイム</div>' +
-          '<div class="lock-desc">結果発表までの間、フィードと順位表は非表示です（投稿は引き続き可能です）。<br>14:00以降に再度全員閲覧可能になります。</div>' +
+          '<div class="lock-title">🔒 12:00〜15:00 シークレットタイム</div>' +
+          '<div class="lock-desc">結果発表までの間、フィードと順位表は非表示です（投稿は引き続き可能です）。</div>' +
           '<div class="lock-form">' +
             '<input type="password" class="lock-input" data-role="admin-pass" placeholder="管理者パス">' +
             '<button type="button" class="lock-btn" data-role="admin-unlock">解除</button>' +
@@ -686,7 +687,7 @@
 
       if (!canViewSecretContent()) {
         renderLockBox('bigFishArea', rankLockError);
-        rankingList.innerHTML = '<div class="empty-msg">🔒 12:00〜14:00 は順位表を非表示中です。</div>';
+        rankingList.innerHTML = '<div class="empty-msg">🔒 12:00〜15:00 は順位表を非表示中です。</div>';
         bindLockEvents();
         return;
       }
