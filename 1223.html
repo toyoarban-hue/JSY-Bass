@@ -12,22 +12,21 @@
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
     }
     html, body {
-      background-color: #e8eff6;
-      color: #1e293b;
+      background-color: #f0f4f8;
+      color: #222;
       max-width: 480px;
       margin: 0 auto;
       min-height: 100vh;
     }
 
     header {
-      background: linear-gradient(180deg, #0b3963 0%, #0f4c81 100%);
+      background-color: #0f4c81;
       color: white;
       padding: 12px 14px;
       text-align: center;
       position: sticky;
       top: 0;
       z-index: 20;
-      border-bottom: 2px solid #eab308;
     }
     header h1 {
       font-size: 1.05rem;
@@ -39,14 +38,12 @@
       font-size: 0.92rem;
       font-weight: bold;
       margin-top: 2px;
-      color: #fde047;
-      letter-spacing: 0.04em;
     }
 
     .tab-bar {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
-      background-color: #072846;
+      background-color: #09355c;
       border-radius: 8px;
       padding: 3px;
       gap: 3px;
@@ -54,7 +51,7 @@
     .tab-btn {
       background: transparent;
       border: none;
-      color: #cbd5e1;
+      color: #b8d0e6;
       padding: 9px 4px;
       font-size: 0.82rem;
       font-weight: bold;
@@ -64,7 +61,6 @@
     .tab-btn.active {
       background-color: #ffffff;
       color: #0f4c81;
-      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2), inset 0 -2px 0 #eab308;
     }
 
     .pages-container {
@@ -85,8 +81,7 @@
       background: #fff;
       border-radius: 12px;
       padding: 14px;
-      box-shadow: 0 2px 6px rgba(15, 76, 129, 0.08);
-      border-top: 3px solid #eab308;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.06);
       margin-bottom: 14px;
     }
     .section-heading {
@@ -101,10 +96,6 @@
       text-align: center;
       white-space: nowrap;
     }
-    .section-heading span {
-      border-bottom: 2px solid #eab308;
-      padding-bottom: 2px;
-    }
     .section-heading.heading-long {
       font-size: 0.78rem;
       padding-left: 44px;
@@ -115,9 +106,9 @@
       right: 0;
     }
     .refresh-btn {
-      background: #fef9c3;
-      color: #854d0e;
-      border: 1px solid #facc15;
+      background: #e2e8f0;
+      color: #0f4c81;
+      border: none;
       border-radius: 6px;
       padding: 4px 10px;
       font-size: 0.75rem;
@@ -139,16 +130,13 @@
       display: block;
       font-size: 0.85rem;
       font-weight: bold;
-      color: #334155;
+      color: #444;
       margin-bottom: 0;
     }
     .field-note {
       font-size: 0.75rem;
-      color: #92400e;
-      background: #fef3c7;
-      padding: 1px 6px;
-      border-radius: 4px;
-      font-weight: 600;
+      color: #64748b;
+      font-weight: normal;
     }
     .form-group input,
     .form-group select,
@@ -160,14 +148,7 @@
       font-size: 1rem;
       background: #fff;
       font-family: inherit;
-      color: #1e293b;
-    }
-    .form-group input:focus,
-    .form-group select:focus,
-    .form-group textarea:focus {
-      outline: none;
-      border-color: #eab308;
-      box-shadow: 0 0 0 2px rgba(234, 179, 8, 0.25);
+      color: #222;
     }
     .form-group textarea {
       font-size: 0.92rem;
@@ -187,16 +168,15 @@
     }
     .compress-info {
       font-size: 0.78rem;
-      color: #15803d;
+      color: #2b9348;
       margin-top: 6px;
       font-weight: bold;
     }
     .submit-btn {
       width: 100%;
-      background: linear-gradient(180deg, #ef4444 0%, #dc2626 100%);
+      background-color: #e63946;
       color: white;
       border: none;
-      border-bottom: 3px solid #991b1b;
       border-radius: 10px;
       padding: 14px;
       font-size: 1rem;
@@ -204,16 +184,14 @@
       cursor: pointer;
     }
     .submit-btn:disabled {
-      background: #cbd5e1;
-      border-bottom-color: #94a3b8;
+      background-color: #ccc;
     }
 
     .feed-card {
       background: #fff;
       border-radius: 12px;
       overflow: hidden;
-      box-shadow: 0 2px 6px rgba(15, 76, 129, 0.08);
-      border-left: 4px solid #0f4c81;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.06);
       margin-bottom: 14px;
     }
     .feed-card img {
@@ -239,13 +217,13 @@
     .feed-size {
       font-size: 1.2rem;
       font-weight: bold;
-      color: #dc2626;
+      color: #e63946;
     }
     .feed-comment {
       margin-top: 8px;
       padding: 8px 10px;
       background: #f8fafc;
-      border-left: 3px solid #eab308;
+      border-left: 3px solid #0f4c81;
       border-radius: 4px;
       font-size: 0.85rem;
       color: #334155;
@@ -254,18 +232,17 @@
     }
     .feed-meta {
       font-size: 0.78rem;
-      color: #64748b;
+      color: #666;
       margin-top: 6px;
     }
 
     .big-fish-card {
-      background: linear-gradient(135deg, #0b3963 0%, #165b96 60%, #1d70b8 100%);
+      background: linear-gradient(135deg, #0f4c81 0%, #1d70b8 100%);
       color: #fff;
       border-radius: 14px;
       padding: 14px;
       margin-bottom: 12px;
-      border: 2px solid #facc15;
-      box-shadow: 0 4px 12px rgba(15, 76, 129, 0.25);
+      box-shadow: 0 4px 10px rgba(15, 76, 129, 0.25);
     }
     .big-fish-header {
       display: flex;
@@ -276,17 +253,14 @@
     }
     .big-fish-label {
       font-size: 0.78rem;
-      color: #fef08a;
+      opacity: 0.95;
       font-weight: bold;
-      letter-spacing: 0.03em;
     }
     .big-fish-time {
       font-size: 0.8rem;
       opacity: 0.95;
       font-weight: bold;
-      background: rgba(250, 204, 21, 0.2);
-      border: 1px solid rgba(250, 204, 21, 0.45);
-      color: #fef9c3;
+      background: rgba(255, 255, 255, 0.18);
       padding: 2px 8px;
       border-radius: 999px;
       flex-shrink: 0;
@@ -302,7 +276,7 @@
       border-radius: 10px;
       object-fit: cover;
       flex-shrink: 0;
-      border: 2px solid #facc15;
+      border: 2px solid rgba(255,255,255,0.4);
       background: rgba(255,255,255,0.15);
     }
     .big-fish-info {
@@ -312,7 +286,7 @@
     .big-fish-record {
       font-size: 1.4rem;
       font-weight: bold;
-      color: #fde047;
+      color: #ffd166;
       line-height: 1.2;
     }
     .big-fish-sub {
@@ -324,7 +298,6 @@
       margin-top: 8px;
       padding: 7px 9px;
       background: rgba(255, 255, 255, 0.14);
-      border-left: 2px solid #facc15;
       border-radius: 6px;
       font-size: 0.8rem;
       line-height: 1.4;
@@ -338,7 +311,7 @@
       padding: 12px 14px;
       display: flex;
       align-items: center;
-      box-shadow: 0 2px 5px rgba(15, 76, 129, 0.07);
+      box-shadow: 0 2px 5px rgba(0,0,0,0.05);
       margin-bottom: 10px;
     }
     .rank-badge {
@@ -352,26 +325,22 @@
       margin-right: 12px;
       flex-shrink: 0;
       background: #e2e8f0;
-      color: #334155;
+      color: #333;
     }
-    .rank-1 {
-      background: linear-gradient(135deg, #fde047 0%, #eab308 100%);
-      color: #422006;
-      box-shadow: 0 0 0 2px #fef08a;
-    }
-    .rank-2 { background: #cbd5e1; color: #1e293b; }
-    .rank-3 { background: #d97706; color: #fff; }
+    .rank-1 { background: #ffd700; color: #5a4b00; }
+    .rank-2 { background: #c0c0c0; color: #333; }
+    .rank-3 { background: #cd7f32; color: #fff; }
 
     .ranking-info { flex-grow: 1; min-width: 0; }
     .ranking-name { font-weight: bold; font-size: 0.95rem; }
     .ranking-detail {
       font-size: 0.8rem;
       font-weight: 600;
-      color: #475569;
+      color: #555;
       margin-top: 3px;
     }
     .ranking-total-wrap { text-align: right; flex-shrink: 0; margin-left: 8px; }
-    .ranking-total-label { font-size: 0.65rem; color: #64748b; display: block; }
+    .ranking-total-label { font-size: 0.65rem; color: #666; display: block; }
     .ranking-total-num { font-size: 1.15rem; font-weight: bold; color: #0f4c81; }
 
     .empty-msg {
@@ -379,9 +348,9 @@
       border-radius: 12px;
       padding: 20px;
       text-align: center;
-      color: #64748b;
+      color: #666;
       font-size: 0.85rem;
-      box-shadow: 0 2px 6px rgba(15, 76, 129, 0.06);
+      box-shadow: 0 2px 6px rgba(0,0,0,0.05);
     }
 
     .lock-card {
@@ -389,8 +358,7 @@
       border-radius: 12px;
       padding: 20px 16px;
       text-align: center;
-      box-shadow: 0 2px 8px rgba(15, 76, 129, 0.09);
-      border-top: 3px solid #eab308;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.07);
       margin-bottom: 12px;
     }
     .lock-title {
@@ -421,8 +389,8 @@
     }
     .lock-btn {
       background: #0f4c81;
-      color: #fef08a;
-      border: 1px solid #eab308;
+      color: #fff;
+      border: none;
       border-radius: 8px;
       padding: 9px 14px;
       font-size: 0.85rem;
@@ -430,7 +398,7 @@
       cursor: pointer;
     }
     .lock-error {
-      color: #dc2626;
+      color: #e63946;
       font-size: 0.8rem;
       font-weight: bold;
       margin-top: 8px;
@@ -452,7 +420,7 @@
 
     <!-- ① 投稿専用画面 -->
     <section class="page active" id="page-0">
-      <div class="section-heading"><span>釣果の検量投稿</span></div>
+      <div class="section-heading">釣果の検量投稿</div>
       <div class="card">
         <form id="postForm">
           <div class="form-group">
@@ -540,7 +508,7 @@
         <div class="empty-msg">読み込み中...</div>
       </div>
 
-      <div class="section-heading" style="margin-top: 16px;"><span>3匹合計 全体順位（全投稿反映）</span></div>
+      <div class="section-heading" style="margin-top: 16px;">3匹合計 全体順位（全投稿反映）</div>
       <div id="rankingList">
         <div class="empty-msg">読み込み中...</div>
       </div>
@@ -573,20 +541,22 @@
     (function initSwipe() {
       var container = document.getElementById('pagesContainer');
       if (!container) return;
-      var sx = 0, sy = 0;
+      var sx = 0, sy = 0, triggered = false;
 
       container.addEventListener('touchstart', function (e) {
         if (e.touches && e.touches.length === 1) {
           sx = e.touches[0].clientX;
           sy = e.touches[0].clientY;
+          triggered = false;
         }
       }, { passive: true });
 
-      container.addEventListener('touchend', function (e) {
-        if (!e.changedTouches || e.changedTouches.length !== 1) return;
-        var dx = e.changedTouches[0].clientX - sx;
-        var dy = e.changedTouches[0].clientY - sy;
-        if (Math.abs(dx) > 55 && Math.abs(dx) > Math.abs(dy) * 1.4) {
+      container.addEventListener('touchmove', function (e) {
+        if (triggered || !e.touches || e.touches.length !== 1) return;
+        var dx = e.touches[0].clientX - sx;
+        var dy = e.touches[0].clientY - sy;
+        if (Math.abs(dx) > 35 && Math.abs(dx) > Math.abs(dy) * 1.25) {
+          triggered = true;
           if (dx < 0 && currentPageIndex < 2) showPage(currentPageIndex + 1);
           else if (dx > 0 && currentPageIndex > 0) showPage(currentPageIndex - 1);
         }
