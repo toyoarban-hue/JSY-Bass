@@ -352,6 +352,12 @@
       font-size: 0.85rem;
       box-shadow: 0 2px 6px rgba(0,0,0,0.05);
     }
+    .lock-notice {
+      font-size: 1rem;
+      font-weight: bold;
+      color: #0f4c81;
+      line-height: 1.45;
+    }
 
     .lock-card {
       background: #fff;
@@ -746,7 +752,7 @@
 
       if (!canViewSecretContent()) {
         renderLockBox('bigFishArea', rankLockError);
-        rankingList.innerHTML = '<div class="empty-msg">🔒 シークレットタイム 結果発表までお楽しみに！</div>';
+        rankingList.innerHTML = '<div class="empty-msg lock-notice">🔒 シークレットタイム 結果発表までお楽しみに！</div>';
         bindLockEvents();
         return;
       }
@@ -850,60 +856,4 @@
 
     document.getElementById('submitBtn').addEventListener('click', async () => {
       const name = document.getElementById('anglerName').value.trim();
-      const rawLength = Number(document.getElementById('fishLength').value);
-      const comment = document.getElementById('fishComment').value.trim();
-
-      if (!name || !document.getElementById('fishLength').value || isNaN(rawLength) || !compressedImageBase64) {
-        alert('参加者名、サイズ、写真をすべて入力してください。');
-        return;
-      }
-
-      if (rawLength < 30) {
-        alert('サイズは30cm以上を入力してください。');
-        return;
-      }
-
-      const flooredLength = Math.floor(rawLength);
-
-      const submitBtn = document.getElementById('submitBtn');
-      submitBtn.disabled = true;
-      submitBtn.innerText = '送信中...';
-
-      try {
-        const response = await fetch(GAS_WEB_APP_URL, {
-          method: 'POST',
-          body: JSON.stringify({
-            anglerName: name,
-            fishLength: flooredLength,
-            comment: comment,
-            imageBase64: compressedImageBase64
-          })
-        });
-
-        const result = await response.json();
-
-        if (result.status === 'success') {
-          alert('投稿が完了しました！');
-          document.getElementById('postForm').reset();
-          document.getElementById('previewContainer').style.display = 'none';
-          compressedImageBase64 = '';
-
-          await loadTournamentData();
-          showPage(1);
-        } else {
-          alert('送信エラー: ' + result.message);
-        }
-      } catch (err) {
-        alert('通信エラーが発生しました: ' + err.message);
-      } finally {
-        submitBtn.disabled = false;
-        submitBtn.innerText = '検量を送信する';
-      }
-    });
-
-    renderFeed(latestPosts);
-    renderRanking(latestPosts);
-    loadTournamentData();
-  </script>
-</body>
-</html>
+      const rawLength
