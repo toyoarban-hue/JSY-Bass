@@ -366,6 +366,7 @@
       font-weight: bold;
       color: #0f4c81;
       margin-bottom: 8px;
+      line-height: 1.45;
     }
     .lock-desc {
       font-size: 0.85rem;
@@ -565,11 +566,10 @@
 
     const GAS_WEB_APP_URL = 'https://script.google.com/macros/s/AKfycbxOoHBCpGsrnDYF7FFx2Lopgu-rDwtECyiW9dOe7EmJa3ugQpLZ0sNNxSnrfy37hhEh/exec';
 
-    // 本番シークレット期間: 2026年12月23日 12:00 〜 15:00（JST）
+    // 本番シークレット開始日時: 2026年12月23日 12:00（JST）以降
     const LOCK_START_DATE = new Date('2026-12-23T12:00:00+09:00');
-    const LOCK_END_DATE   = new Date('2026-12-23T15:00:00+09:00');
 
-    const ADMIN_PASSCODE = '4623';
+    const ADMIN_PASSCODE = '8888';
     let isAdminUnlocked = false;
     try {
       isAdminUnlocked = sessionStorage.getItem('jsy_1223_admin_unlocked') === '1';
@@ -653,7 +653,7 @@
 
     function isSecretTimeWindow() {
       const now = new Date();
-      return now >= LOCK_START_DATE && now < LOCK_END_DATE;
+      return now >= LOCK_START_DATE;
     }
 
     function canViewSecretContent() {
@@ -666,8 +666,8 @@
       const errHtml = errorMsg ? '<div class="lock-error">' + escapeHtml(errorMsg) + '</div>' : '';
       target.innerHTML =
         '<div class="lock-card">' +
-          '<div class="lock-title">🔒 12:00〜15:00 シークレットタイム</div>' +
-          '<div class="lock-desc">結果発表までの間、フィードと順位表は非表示です（投稿は引き続き可能です）。</div>' +
+          '<div class="lock-title">🔒 シークレットタイム 結果発表までお楽しみに！</div>' +
+          '<div class="lock-desc">結果発表までお楽しみに！（投稿は引き続き可能です）</div>' +
           '<div class="lock-form">' +
             '<input type="password" class="lock-input" data-role="admin-pass" placeholder="管理者パス">' +
             '<button type="button" class="lock-btn" data-role="admin-unlock">解除</button>' +
@@ -744,7 +744,7 @@
 
       if (!canViewSecretContent()) {
         renderLockBox('bigFishArea', rankLockError);
-        rankingList.innerHTML = '<div class="empty-msg">🔒 12:00〜15:00 は順位表を非表示中です。</div>';
+        rankingList.innerHTML = '<div class="empty-msg">🔒 シークレットタイム 結果発表までお楽しみに！</div>';
         bindLockEvents();
         return;
       }
