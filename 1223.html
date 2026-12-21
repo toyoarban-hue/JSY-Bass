@@ -117,6 +117,20 @@
       cursor: pointer;
     }
 
+    .post-closed-banner {
+      display: none;
+      background: #fee2e2;
+      color: #b91c1c;
+      border: 1px solid #fca5a5;
+      border-radius: 8px;
+      padding: 12px;
+      text-align: center;
+      font-weight: bold;
+      font-size: 0.92rem;
+      margin-bottom: 14px;
+      line-height: 1.45;
+    }
+
     .form-group {
       margin-bottom: 14px;
     }
@@ -427,10 +441,11 @@
 
   <div class="pages-container" id="pagesContainer">
 
-    <!-- ① 投稿専用画面 -->
+    <!-- ① ウエイン登録画面 -->
     <section class="page active" id="page-0">
       <div class="section-heading">釣果の検量投稿</div>
       <div class="card">
+        <div id="postClosedBanner" class="post-closed-banner">⏰ ウエイン登録の受付は終了しました（12/23 14:00締切）</div>
         <form id="postForm">
           <div class="form-group">
             <div class="label-row">
@@ -574,9 +589,10 @@
 
     const GAS_WEB_APP_URL = 'https://script.google.com/macros/s/AKfycbxOoHBCpGsrnDYF7FFx2Lopgu-rDwtECyiW9dOe7EmJa3ugQpLZ0sNNxSnrfy37hhEh/exec';
 
-    // テスト用シークレット開始日時: 2026年12月17日 23:35（JST）以降
-    // 本番に戻す場合: const LOCK_START_DATE = new Date('2026-12-23T12:00:00+09:00');
-    const LOCK_START_DATE = new Date('2026-12-17T23:35:00+09:00');
+    // シークレット開始日時: 2026年12月23日 12:00（JST）以降
+    const LOCK_START_DATE = new Date('2026-12-23T12:00:00+09:00');
+    // ウエイン登録（投稿）の締切日時: 2026年12月23日 14:00（JST）
+    const POST_END_DATE = new Date('2026-12-23T14:00:00+09:00');
 
     const ADMIN_PASSCODE = '8888';
     let isAdminUnlocked = false;
@@ -667,6 +683,27 @@
 
     function canViewSecretContent() {
       return !isSecretTimeWindow() || isAdminUnlocked;
+    }
+
+    function isPostClosed() {
+      return new Date() >= POST_END_DATE;
+    }
+
+    function applyPostDeadlineState() {
+      const closed = isPostClosed();
+      const banner = document.getElementById('postClosedBanner');
+      const submitBtn = document.getElementById('submitBtn');
+      const fields = ['anglerName', 'fishLength', 'fishComment', 'photoInput'];
+
+      if (banner) banner.style.display = closed ? 'block' : 'none';
+      fields.forEach((id) => {
+        const el = document.getElementById(id);
+        if (el) el.disabled = closed;
+      });
+      if (submitBtn) {
+        submitBtn.disabled = closed;
+        submitBtn.innerText = closed ? '受付終了（14:00締切）' : '検量を送信する';
+      }
     }
 
     function renderLockBox(targetId, errorMsg) {
@@ -856,6 +893,12 @@
     document.getElementById('refreshRankBtn').addEventListener('click', loadTournamentData);
 
     document.getElementById('submitBtn').addEventListener('click', async () => {
+      if (isPostClosed()) {
+        applyPostDeadlineState();
+        alert('ウエイン登録の受付は終了しました（12/23 14:00締切）。');
+        return;
+      }
+
       const name = document.getElementById('anglerName').value.trim();
       const rawLength = Number(document.getElementById('fishLength').value);
       const comment = document.getElementById('fishComment').value.trim();
@@ -903,11 +946,12 @@
       } catch (err) {
         alert('通信エラーが発生しました: ' + err.message);
       } finally {
-        submitBtn.disabled = false;
-        submitBtn.innerText = '検量を送信する';
+        applyPostDeadlineState();
       }
     });
 
+    applyPostDeadlineState();
+    setInterval(applyPostDeadlineState, 30000);
     renderFeed(latestPosts);
     renderRanking(latestPosts);
     loadTournamentData();
