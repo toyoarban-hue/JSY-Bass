@@ -445,7 +445,7 @@
     <section class="page active" id="page-0">
       <div class="section-heading">釣果の検量投稿</div>
       <div class="card">
-        <div id="postClosedBanner" class="post-closed-banner">⏰ ウエイン登録の受付は終了しました（14:00締切）</div>
+        <div id="postClosedBanner" class="post-closed-banner">⏰ ウエイン登録時間外</div>
         <form id="postForm">
           <div class="form-group">
             <div class="label-row">
@@ -460,21 +460,22 @@
               <option value="西 (奥戸店)">西 (奥戸店)</option>
               <option value="大室 (鴻巣店)">大室 (鴻巣店)</option>
               <option value="小林 (つきみ野店)">小林 (つきみ野店)</option>
-              <option value="安藤 (小山駅南店)">安藤 (小山駅南店)</option>
+              <option value="堀越（草加店）">堀越（草加店）</option>
               <option value="須藤 (CB宇都宮店)">須藤 (CB宇都宮店)</option>
               <option value="初澤 (練馬光が丘店)">初澤 (練馬光が丘店)</option>
               <option value="井上 (圏央厚木店)">井上 (圏央厚木店)</option>
               <option value="村上（圏央厚木店）">村上（圏央厚木店）</option>
               <option value="鳥越 (厚木店)">鳥越 (厚木店)</option>
               <option value="永田（つきみ野店）">永田（つきみ野店）</option>
-              <option value="堀越（草加店）">堀越（草加店）</option>
               <option value="染谷（ＯＢ）">染谷（ＯＢ）</option>
+              <option value="古沢さん（ＢＣＬ）">古沢さん（ＢＣＬ）</option>
               <option value="鈴木さん（DSTYLE）">鈴木さん（DSTYLE）</option>
               <option value="石川さん（プロフェッサー）">石川さん（プロフェッサー）</option>
               <option value="大津さん（ティムコ）">大津さん（ティムコ）</option>
               <option value="石田さん（SMITH）">石田さん（SMITH）</option>
               <option value="橋本さん（OSP）">橋本さん（OSP）</option>
               <option value="岡田さん（OSP）">岡田さん（OSP）</option>
+              <option value="雨宮さん（OSP）">雨宮さん（OSP）</option>
               <option value="鈴木さん（ファイブコア）">鈴木さん（ファイブコア）</option>
               <option value="伊佐さん（グラスルーツ）">伊佐さん（グラスルーツ）</option>
               <option value="村中さん（グラスルーツ）">村中さん（グラスルーツ）</option>
@@ -592,9 +593,9 @@
     const GAS_WEB_APP_URL = 'https://script.google.com/macros/s/AKfycbxOoHBCpGsrnDYF7FFx2Lopgu-rDwtECyiW9dOe7EmJa3ugQpLZ0sNNxSnrfy37hhEh/exec';
 
     // シークレット開始日時: 2026年12月23日 12:00（JST）以降
-    const LOCK_START_DATE = new Date('2026-12-21T23:55:00+09:00');
-    // ウエイン登録（投稿）の締切日時: 2026年12月23日 14:00（JST）
-    const POST_END_DATE = new Date('2026-12-23T14:00:00+09:00');
+    const LOCK_START_DATE = new Date('2026-12-23T12:00:00+09:00');
+    // ウエイン登録（投稿）の締切日時: 2026年12月23日 14:30（JST）
+    const POST_END_DATE = new Date('2026-12-23T14:30:00+09:00');
 
     const ADMIN_PASSCODE = '8888';
     let isAdminUnlocked = false;
@@ -704,7 +705,7 @@
       });
       if (submitBtn) {
         submitBtn.disabled = closed;
-        submitBtn.innerText = closed ? '受付終了（14:00締切）' : '検量を送信する';
+        submitBtn.innerText = closed ? '受付終了' : '検量を送信する';
       }
     }
 
