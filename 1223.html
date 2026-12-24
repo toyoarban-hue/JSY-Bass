@@ -383,65 +383,6 @@
       font-size: 0.85rem;
       box-shadow: 0 2px 6px rgba(0,0,0,0.05);
     }
-    .lock-notice {
-      font-size: 1rem;
-      font-weight: bold;
-      color: #0f4c81;
-      line-height: 1.45;
-    }
-
-    .lock-card {
-      background: #fff;
-      border-radius: 12px;
-      padding: 20px 16px;
-      text-align: center;
-      box-shadow: 0 2px 8px rgba(0,0,0,0.07);
-      margin-bottom: 12px;
-    }
-    .lock-title {
-      font-size: 1rem;
-      font-weight: bold;
-      color: #0f4c81;
-      margin-bottom: 8px;
-      line-height: 1.45;
-    }
-    .lock-desc {
-      font-size: 1rem;
-      font-weight: bold;
-      color: #0f4c81;
-      line-height: 1.45;
-      margin-bottom: 14px;
-    }
-    .lock-form {
-      display: flex;
-      gap: 8px;
-      justify-content: center;
-      align-items: center;
-    }
-    .lock-input {
-      width: 140px;
-      padding: 9px 10px;
-      border: 1px solid #cbd5e1;
-      border-radius: 8px;
-      font-size: 0.95rem;
-      text-align: center;
-    }
-    .lock-btn {
-      background: #0f4c81;
-      color: #fff;
-      border: none;
-      border-radius: 8px;
-      padding: 9px 14px;
-      font-size: 0.85rem;
-      font-weight: bold;
-      cursor: pointer;
-    }
-    .lock-error {
-      color: #e63946;
-      font-size: 0.8rem;
-      font-weight: bold;
-      margin-top: 8px;
-    }
   </style>
 </head>
 <body>
@@ -608,20 +549,10 @@
 
     const GAS_WEB_APP_URL = 'https://script.google.com/macros/s/AKfycbxOoHBCpGsrnDYF7FFx2Lopgu-rDwtECyiW9dOe7EmJa3ugQpLZ0sNNxSnrfy37hhEh/exec';
 
-    // シークレット開始日時: 2026年12月23日 12:00（JST）以降
-    const LOCK_START_DATE = new Date('2026-12-23T12:00:00+09:00');
     // ウエイン登録（投稿）の締切日時: 2026年12月23日 14:30（JST）
     const POST_END_DATE = new Date('2026-12-23T14:30:00+09:00');
 
-    const ADMIN_PASSCODE = '8888';
-    let isAdminUnlocked = false;
-    try {
-      isAdminUnlocked = sessionStorage.getItem('jsy_1223_admin_unlocked') === '1';
-    } catch (e) {}
-
     let latestPosts = [];
-    let feedLockError = '';
-    let rankLockError = '';
 
     const photoInput = document.getElementById('photoInput');
     const previewContainer = document.getElementById('previewContainer');
@@ -695,15 +626,6 @@
         .replace(/"/g, '&quot;');
     }
 
-    function isSecretTimeWindow() {
-      const now = new Date();
-      return now >= LOCK_START_DATE;
-    }
-
-    function canViewSecretContent() {
-      return !isSecretTimeWindow() || isAdminUnlocked;
-    }
-
     function isPostClosed() {
       return new Date() >= POST_END_DATE;
     }
@@ -725,55 +647,9 @@
       }
     }
 
-    function renderLockBox(targetId, errorMsg) {
-      const target = document.getElementById(targetId);
-      if (!target) return;
-      const errHtml = errorMsg ? '<div class="lock-error">' + escapeHtml(errorMsg) + '</div>' : '';
-      target.innerHTML =
-        '<div class="lock-card">' +
-          '<div class="lock-title">🔒 シークレットタイム 結果発表までお楽しみに！</div>' +
-          '<div class="lock-desc">投稿は引き続き可能です</div>' +
-          '<div class="lock-form">' +
-            '<input type="password" class="lock-input" data-role="admin-pass" placeholder="管理者パス">' +
-            '<button type="button" class="lock-btn" data-role="admin-unlock">解除</button>' +
-          '</div>' +
-          errHtml +
-        '</div>';
-    }
-
-    function bindLockEvents() {
-      document.querySelectorAll('[data-role="admin-unlock"]').forEach((btn) => {
-        btn.addEventListener('click', () => {
-          const card = btn.closest('.lock-card');
-          const input = card ? card.querySelector('[data-role="admin-pass"]') : null;
-          const entered = input ? input.value.trim() : '';
-
-          if (entered === ADMIN_PASSCODE) {
-            isAdminUnlocked = true;
-            try { sessionStorage.setItem('jsy_1223_admin_unlocked', '1'); } catch (e) {}
-            feedLockError = '';
-            rankLockError = '';
-            renderFeed(latestPosts);
-            renderRanking(latestPosts);
-          } else {
-            feedLockError = 'パスワードが違います。';
-            rankLockError = 'パスワードが違います。';
-            renderFeed(latestPosts);
-            renderRanking(latestPosts);
-          }
-        });
-      });
-    }
-
     function renderFeed(posts) {
       const feedList = document.getElementById('feedList');
       if (!feedList) return;
-
-      if (!canViewSecretContent()) {
-        renderLockBox('feedList', feedLockError);
-        bindLockEvents();
-        return;
-      }
 
       if (!posts || posts.length === 0) {
         feedList.innerHTML = '<div class="empty-msg">まだ釣果の投稿がありません。</div>';
@@ -806,13 +682,6 @@
       const bigFishArea = document.getElementById('bigFishArea');
       const rankingList = document.getElementById('rankingList');
       if (!bigFishArea || !rankingList) return;
-
-      if (!canViewSecretContent()) {
-        renderLockBox('bigFishArea', rankLockError);
-        rankingList.innerHTML = '<div class="empty-msg lock-notice">🔒 シークレットタイム 結果発表までお楽しみに！</div>';
-        bindLockEvents();
-        return;
-      }
 
       if (!posts || posts.length === 0) {
         bigFishArea.innerHTML = '<div class="empty-msg">まだ記録がありません。</div>';
